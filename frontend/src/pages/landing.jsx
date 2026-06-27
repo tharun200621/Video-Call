@@ -10,7 +10,7 @@ export default function LandingPage() {
         <div className='landingPageContainer'>
             <nav>
                 <div className='navHeader'>
-                    <h2>Apna Video Call</h2>
+                    <h2>Meet<span>Sync</span></h2>
                 </div>
                 <div className='navlist'>
                     <p onClick={() => {
@@ -32,16 +32,16 @@ export default function LandingPage() {
 
             <div className="landingMainContainer">
                 <div>
-                    <h1><span style={{ color: "#FF9839" }}>Connect</span> with your loved Ones</h1>
+                    <h1><span>Meetings</span> that just work, wherever your team is</h1>
 
-                    <p>Cover a distance by Apna Video Call</p>
+                    <p>Secure, high-quality video calls with screen sharing and chat — built for focused, professional conversations.</p>
                     <div role='button'>
                         <Link to={"/auth"}>Get Started</Link>
                     </div>
                 </div>
                 <div>
 
-                    <img src="/mobile.png" alt="" />
+                    <img src="/mobile.png" alt="Video meeting preview" />
 
                 </div>
             </div>

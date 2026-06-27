@@ -1,101 +1,138 @@
 import httpStatus from "http-status";
+import bcrypt from "bcrypt";
+
 import { User } from "../models/user.model.js";
-import bcrypt, { hash } from "bcrypt"
-
-import crypto from "crypto"
 import { Meeting } from "../models/meeting.model.js";
-const login = async (req, res) => {
+import {
+    signAccessToken,
+    signRefreshToken,
+    verifyToken,
+    refreshCookieOptions,
+} from "../utils/jwt.js";
 
+const login = async (req, res) => {
     const { username, password } = req.body;
 
     if (!username || !password) {
-        return res.status(400).json({ message: "Please Provide" })
+        return res.status(httpStatus.BAD_REQUEST).json({ message: "Username and password are required" });
     }
 
     try {
         const user = await User.findOne({ username });
         if (!user) {
-            return res.status(httpStatus.NOT_FOUND).json({ message: "User Not Found" })
+            return res.status(httpStatus.UNAUTHORIZED).json({ message: "Invalid username or password" });
         }
 
-
-        let isPasswordCorrect = await bcrypt.compare(password, user.password)
-
-        if (isPasswordCorrect) {
-            let token = crypto.randomBytes(20).toString("hex");
-
-            user.token = token;
-            await user.save();
-            return res.status(httpStatus.OK).json({ token: token })
-        } else {
-            return res.status(httpStatus.UNAUTHORIZED).json({ message: "Invalid Username or password" })
+        const isPasswordCorrect = await bcrypt.compare(password, user.password);
+        if (!isPasswordCorrect) {
+            return res.status(httpStatus.UNAUTHORIZED).json({ message: "Invalid username or password" });
         }
 
+        const accessToken = signAccessToken(user);
+        const refreshToken = signRefreshToken(user);
+        user.refreshToken = refreshToken;
+        await user.save();
+
+        res.cookie("refreshToken", refreshToken, refreshCookieOptions());
+        return res.status(httpStatus.OK).json({
+            token: accessToken,
+            user: { name: user.name, username: user.username },
+        });
     } catch (e) {
-        return res.status(500).json({ message: `Something went wrong ${e}` })
+        console.error("login error:", e);
+        return res.status(httpStatus.INTERNAL_SERVER_ERROR).json({ message: "Something went wrong" });
     }
-}
-
+};
 
 const register = async (req, res) => {
     const { name, username, password } = req.body;
 
+    if (!name || !username || !password) {
+        return res.status(httpStatus.BAD_REQUEST).json({ message: "Name, username and password are required" });
+    }
+    if (password.length < 6) {
+        return res.status(httpStatus.BAD_REQUEST).json({ message: "Password must be at least 6 characters" });
+    }
 
     try {
         const existingUser = await User.findOne({ username });
         if (existingUser) {
-            return res.status(httpStatus.FOUND).json({ message: "User already exists" });
+            return res.status(httpStatus.CONFLICT).json({ message: "Username already taken" });
         }
 
         const hashedPassword = await bcrypt.hash(password, 10);
+        await new User({ name, username, password: hashedPassword }).save();
 
-        const newUser = new User({
-            name: name,
-            username: username,
-            password: hashedPassword
-        });
-
-        await newUser.save();
-
-        res.status(httpStatus.CREATED).json({ message: "User Registered" })
-
+        return res.status(httpStatus.CREATED).json({ message: "User registered" });
     } catch (e) {
-        res.json({ message: `Something went wrong ${e}` })
+        console.error("register error:", e);
+        return res.status(httpStatus.INTERNAL_SERVER_ERROR).json({ message: "Something went wrong" });
+    }
+};
+
+const refresh = async (req, res) => {
+    const token = req.cookies?.refreshToken;
+    if (!token) {
+        return res.status(httpStatus.UNAUTHORIZED).json({ message: "No refresh token" });
     }
 
-}
+    try {
+        const payload = verifyToken(token);
+        const user = await User.findById(payload.sub);
+        if (!user || user.refreshToken !== token) {
+            return res.status(httpStatus.UNAUTHORIZED).json({ message: "Invalid refresh token" });
+        }
 
+        const accessToken = signAccessToken(user);
+        return res.status(httpStatus.OK).json({
+            token: accessToken,
+            user: { name: user.name, username: user.username },
+        });
+    } catch (e) {
+        return res.status(httpStatus.UNAUTHORIZED).json({ message: "Invalid or expired refresh token" });
+    }
+};
+
+const logout = async (req, res) => {
+    const token = req.cookies?.refreshToken;
+    try {
+        if (token) {
+            const payload = verifyToken(token);
+            await User.findByIdAndUpdate(payload.sub, { refreshToken: null });
+        }
+    } catch (e) {
+    }
+    res.clearCookie("refreshToken", { ...refreshCookieOptions(), maxAge: undefined });
+    return res.status(httpStatus.OK).json({ message: "Logged out" });
+};
 
 const getUserHistory = async (req, res) => {
-    const { token } = req.query;
-
     try {
-        const user = await User.findOne({ token: token });
-        const meetings = await Meeting.find({ user_id: user.username })
-        res.json(meetings)
+        const meetings = await Meeting.find({ user_id: req.user.username });
+        return res.status(httpStatus.OK).json(meetings);
     } catch (e) {
-        res.json({ message: `Something went wrong ${e}` })
+        console.error("getUserHistory error:", e);
+        return res.status(httpStatus.INTERNAL_SERVER_ERROR).json({ message: "Something went wrong" });
     }
-}
+};
 
 const addToHistory = async (req, res) => {
-    const { token, meeting_code } = req.body;
+    const { meeting_code } = req.body;
+    if (!meeting_code) {
+        return res.status(httpStatus.BAD_REQUEST).json({ message: "meeting_code is required" });
+    }
 
     try {
-        const user = await User.findOne({ token: token });
+        await new Meeting({
+            user_id: req.user.username,
+            meetingCode: meeting_code,
+        }).save();
 
-        const newMeeting = new Meeting({
-            user_id: user.username,
-            meetingCode: meeting_code
-        })
-
-        await newMeeting.save();
-
-        res.status(httpStatus.CREATED).json({ message: "Added code to history" })
+        return res.status(httpStatus.CREATED).json({ message: "Added code to history" });
     } catch (e) {
-        res.json({ message: `Something went wrong ${e}` })
+        console.error("addToHistory error:", e);
+        return res.status(httpStatus.INTERNAL_SERVER_ERROR).json({ message: "Something went wrong" });
     }
-}
+};
 
-
-export { login, register, getUserHistory, addToHistory }
+export { login, register, refresh, logout, getUserHistory, addToHistory };

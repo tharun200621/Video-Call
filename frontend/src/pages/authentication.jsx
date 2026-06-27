@@ -19,7 +19,13 @@ import { Snackbar } from '@mui/material';
 
 // TODO remove, this demo shouldn't need to reset the theme.
 
-const defaultTheme = createTheme();
+const defaultTheme = createTheme({
+    palette: {
+        mode: 'dark',
+        primary: { main: '#4f8cff' },
+        background: { default: '#11141b', paper: '#1a1f2b' },
+    },
+});
 
 export default function Authentication() {
 
@@ -76,14 +82,22 @@ export default function Authentication() {
                     sm={4}
                     md={7}
                     sx={{
-                        backgroundImage: 'url(https://source.unsplash.com/random?wallpapers)',
-                        backgroundRepeat: 'no-repeat',
-                        backgroundColor: (t) =>
-                            t.palette.mode === 'light' ? t.palette.grey[50] : t.palette.grey[900],
-                        backgroundSize: 'cover',
-                        backgroundPosition: 'center',
+                        position: 'relative',
+                        background:
+                            'radial-gradient(700px 500px at 30% 30%, rgba(79,140,255,0.25) 0%, transparent 60%), #11141b',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        justifyContent: 'center',
+                        px: 8,
                     }}
-                />
+                >
+                    <Typography variant="h3" sx={{ fontWeight: 700, letterSpacing: '-1px', color: '#e6e9ef' }}>
+                        Meet<span style={{ color: '#4f8cff' }}>Sync</span>
+                    </Typography>
+                    <Typography variant="h6" sx={{ color: '#8a93a6', fontWeight: 400, mt: 2, maxWidth: 420 }}>
+                        Secure, high-quality video meetings for teams that get things done.
+                    </Typography>
+                </Grid>
                 <Grid item xs={12} sm={8} md={5} component={Paper} elevation={6} square>
                     <Box
                         sx={{
@@ -94,7 +108,7 @@ export default function Authentication() {
                             alignItems: 'center',
                         }}
                     >
-                        <Avatar sx={{ m: 1, bgcolor: 'secondary.main' }}>
+                        <Avatar sx={{ m: 1, bgcolor: '#4f8cff' }}>
                             <LockOutlinedIcon />
                         </Avatar>
 

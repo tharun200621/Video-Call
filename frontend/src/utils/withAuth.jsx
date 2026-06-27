@@ -1,27 +1,30 @@
-import { useEffect } from "react";
-import { useNavigate } from "react-router-dom"
+import { useContext, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { AuthContext } from "../contexts/AuthContext";
 
-const withAuth = (WrappedComponent ) => {
+const withAuth = (WrappedComponent) => {
     const AuthComponent = (props) => {
         const router = useNavigate();
+        const { userData } = useContext(AuthContext);
 
-        const isAuthenticated = () => {
-            if(localStorage.getItem("token")) {
-                return true;
-            } 
-            return false;
-        }
+        const [checked, setChecked] = useState(false);
 
         useEffect(() => {
-            if(!isAuthenticated()) {
-                router("/auth")
-            }
-        }, [])
+            const t = setTimeout(() => setChecked(true), 1200);
+            return () => clearTimeout(t);
+        }, []);
 
-        return <WrappedComponent {...props} />
-    }
+        useEffect(() => {
+            const hasToken = !!localStorage.getItem("token") || !!userData;
+            if (checked && !hasToken) {
+                router("/auth");
+            }
+        }, [checked, userData, router]);
+
+        return <WrappedComponent {...props} />;
+    };
 
     return AuthComponent;
-}
+};
 
 export default withAuth;

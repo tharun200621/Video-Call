@@ -1,61 +1,197 @@
+/* ============================================================
+   Meeting room — clean, professional, office-ready
+   Palette: slate ground with a blue-bias neutral, one confident
+   blue accent, semantic red for destructive/active-mute.
+   ============================================================ */
+
 .meetVideoContainer {
+    --bg: #11141b;
+    --surface: #1a1f2b;
+    --surface-2: #232a39;
+    --border: #2c3444;
+    --text: #e6e9ef;
+    --text-dim: #8a93a6;
+    --accent: #4f8cff;
+    --danger: #ef4452;
+
     position: relative;
     height: 100vh;
-    background: rgb(1, 4, 48);
+    width: 100%;
+    overflow: hidden;
+    background:
+        radial-gradient(1200px 600px at 50% -10%, #182032 0%, transparent 60%),
+        var(--bg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--text);
 }
 
+/* ---------- Video grid ---------- */
+.conferenceView {
+    position: absolute;
+    inset: 0;
+    bottom: 110px;              /* leave room for the control bar */
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    align-content: center;
+    justify-items: center;
+    gap: 16px;
+    padding: 24px;
+    transition: right 0.25s ease;
+}
+
+.conferenceView > div {
+    position: relative;
+    width: 100%;
+    max-width: 520px;
+    aspect-ratio: 16 / 9;
+}
+
+.conferenceView video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    background: #0c0f15;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.conferenceView video:hover {
+    border-color: var(--accent);
+}
+
+/* Local self-view: small floating tile, lower-left */
 .meetUserVideo {
     position: absolute;
-    bottom: 10vh;
-    height: 20vh;
-    width: auto;
-    left: 0;
-    border-radius: 20px;
+    bottom: 130px;
+    left: 24px;
+    width: 240px;
+    height: 135px;
+    object-fit: cover;
+    background: #0c0f15;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    z-index: 6;
+    transition: border-color 0.15s ease;
 }
 
+.meetUserVideo:hover {
+    border-color: var(--accent);
+}
+
+/* A pinned video takes the large central stage */
+.pinnedVideo {
+    position: absolute;
+    top: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(72vw, 1100px);
+    height: calc(100vh - 24px - 130px);
+    object-fit: contain;
+    background: #000;
+    border: 2px solid var(--accent);
+    border-radius: 18px;
+    box-shadow: 0 0 0 1px rgba(79, 140, 255, 0.25), 0 16px 50px rgba(0, 0, 0, 0.6);
+    z-index: 7;
+}
+
+/* ---------- Control bar (floating pill) ---------- */
 .buttonContainers {
     position: absolute;
-    width: 100vw;
-    bottom: 0;
-    text-align: center;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    background: rgba(26, 31, 43, 0.85);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+    z-index: 20;
+}
+
+/* Each control button — defined via inline MUI IconButton, but we
+   normalize the icon size + give them a tactile circular hit area. */
+.buttonContainers :global(.MuiIconButton-root) {
+    width: 52px;
+    height: 52px;
+    background: var(--surface-2);
+    transition: background 0.15s ease, transform 0.1s ease;
+}
+
+.buttonContainers :global(.MuiIconButton-root):hover {
+    background: #2e3850;
+}
+
+.buttonContainers :global(.MuiIconButton-root):active {
+    transform: scale(0.93);
 }
 
 .buttonContainers svg {
-    font-size: 3rem;
+    font-size: 1.6rem;
 }
 
-.conferenceView { 
-
-    display: flex;
-    
-    padding: 10px;
-    gap: 10px;
-}
-
-.conferenceView  video {
-    width: 40vw;
-    height: 20vh;
-    min-width: 30vw;
-    border-radius: 10px;
-}
-
+/* ---------- Chat drawer ---------- */
 .chatRoom {
     position: absolute;
-    height: 90vh;
+    top: 0;
     right: 0;
-    background: white;
-    border-radius: 10px;
-    width: 30vw;
-    padding-inline: 20px;
+    height: 100vh;
+    width: min(380px, 90vw);
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    box-shadow: -20px 0 50px rgba(0, 0, 0, 0.4);
+    z-index: 30;
+    animation: slideIn 0.22s ease;
+}
+
+@keyframes slideIn {
+    from { transform: translateX(20px); opacity: 0; }
+    to   { transform: translateX(0); opacity: 1; }
 }
 
 .chatContainer {
     position: relative;
     height: 100%;
+    display: flex;
+    flex-direction: column;
+    padding: 20px 18px 16px;
 }
 
+.chatContainer h1 {
+    margin: 0 0 14px;
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+    color: var(--text);
+}
+
+.chattingDisplay {
+    flex: 1;
+    overflow-y: auto;
+    padding-right: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.chattingDisplay::-webkit-scrollbar { width: 6px; }
+.chattingDisplay::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
 
 .chattingArea {
-    position: absolute;
-    bottom: 0;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .chatRoom { animation: none; }
+    .conferenceView, .meetUserVideo, .conferenceView video { transition: none; }
 }

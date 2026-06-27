@@ -4,13 +4,17 @@ import { Server } from "socket.io"
 let connections = {}
 let messages = {}
 let timeOnline = {}
+let usernames = {}   // socket.id -> display name
 
 export const connectToSocket = (server) => {
+    const allowedOrigins = (process.env.CORS_ORIGINS || "http://localhost:3000")
+        .split(",")
+        .map((o) => o.trim());
+
     const io = new Server(server, {
         cors: {
-            origin: "*",
+            origin: allowedOrigins,
             methods: ["GET", "POST"],
-            allowedHeaders: ["*"],
             credentials: true
         }
     });
@@ -20,7 +24,7 @@ export const connectToSocket = (server) => {
 
         console.log("SOMETHING CONNECTED")
 
-        socket.on("join-call", (path) => {
+        socket.on("join-call", (path, displayName) => {
 
             if (connections[path] === undefined) {
                 connections[path] = []
@@ -28,6 +32,7 @@ export const connectToSocket = (server) => {
             connections[path].push(socket.id)
 
             timeOnline[socket.id] = new Date();
+            usernames[socket.id] = displayName || "Someone";
 
             // connections[path].forEach(elem => {
             //     io.to(elem)
@@ -43,6 +48,10 @@ export const connectToSocket = (server) => {
                         messages[path][a]['sender'], messages[path][a]['socket-id-sender'])
                 }
             }
+
+            connections[path].forEach((elem) => {
+                io.to(elem).emit("system-message", `${usernames[socket.id]} joined the call`)
+            })
 
         })
 
@@ -91,8 +100,11 @@ export const connectToSocket = (server) => {
                     if (v[a] === socket.id) {
                         key = k
 
+                        const leftName = usernames[socket.id] || "Someone";
+
                         for (let a = 0; a < connections[key].length; ++a) {
                             io.to(connections[key][a]).emit('user-left', socket.id)
+                            io.to(connections[key][a]).emit('system-message', `${leftName} left the call`)
                         }
 
                         var index = connections[key].indexOf(socket.id)
@@ -108,6 +120,8 @@ export const connectToSocket = (server) => {
 
             }
 
+            delete usernames[socket.id];
+            delete timeOnline[socket.id];
 
         })
 
